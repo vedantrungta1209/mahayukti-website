@@ -5362,8 +5362,15 @@ async function loadAdminDeletions(){
 }
 
 async function markDeletionProcessed(userId){
-  try{await api('users',`?id=eq.${userId}`,'PATCH',{deletion_requested_at:null});await loadAdminDeletions();}
-  catch(e){alert('Could not update — please try again.');}
+  if(!confirm('This permanently erases this member\'s personal data and login — not just dismisses the request. Continue?'))return;
+  try{
+    const DEL_FUNCTION_URL=SB_URL.replace('.supabase.co','.functions.supabase.co')+'/delete-account';
+    const resp=await fetch(DEL_FUNCTION_URL,{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+(ST.user?.access_token||SB_KEY),'Content-Type':'application/json'},body:JSON.stringify({user_id:userId})});
+    const d=await resp.json();
+    if(!resp.ok||d.error)throw new Error(d.error||'Delete failed');
+    if(d.warning)alert(d.warning);
+    await loadAdminDeletions();
+  }catch(e){alert('Could not delete — please try again. '+(e.message||''));}
 }
 
 async function loadModerationQueue(){
