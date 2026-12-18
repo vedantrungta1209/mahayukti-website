@@ -23,6 +23,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const PUSH_FUNCTION_SECRET = Deno.env.get("PUSH_FUNCTION_SECRET");
 const FCM_SERVICE_ACCOUNT_JSON = Deno.env.get("FCM_SERVICE_ACCOUNT_JSON");
 const APNS_AUTH_KEY = Deno.env.get("APNS_AUTH_KEY");
 const APNS_KEY_ID = Deno.env.get("APNS_KEY_ID");
@@ -140,6 +141,15 @@ async function sendViaApns(token: string, title: string, body: string, data: Rec
 
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
+
+  // Deployed with --no-verify-jwt (this is a server-to-server call from
+  // trigger_send_push(), not a user request), so this shared secret is the
+  // ONLY thing standing between "only our own trigger can call this" and
+  // "any unauthenticated POST with a notification_id triggers a real device
+  // push" -- never remove it without replacing it with an equivalent check.
+  if (!PUSH_FUNCTION_SECRET || req.headers.get("x-push-function-secret") !== PUSH_FUNCTION_SECRET) {
+    return json({ error: "Unauthorized" }, 401);
+  }
 
   let body: { notification_id?: string };
   try {
