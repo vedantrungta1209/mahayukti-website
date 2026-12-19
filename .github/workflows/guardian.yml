@@ -156,7 +156,7 @@ jobs:
           if [ "$IST_HOUR" -ge 9 ]; then
             if [ "$(was_posted_today scripts/daily_post_stamp_morning.txt)" = "false" ]; then
               echo "⚠️  Morning post MISSING — triggering now"
-              trigger_workflow "daily-post.yml" "-f post_type=morning"
+              trigger_workflow "daily-post.yml" "-f post_type=morning" || true   # circuit breaker may return nonzero; must not abort the rest of guardian (bash -e)
             else
               echo "✅ Morning post already done today"
             fi
@@ -168,11 +168,11 @@ jobs:
           # After 10 AM: need at least 1
           if [ "$IST_HOUR" -ge 10 ] && [ "$SHORT_COUNT" -lt 1 ]; then
             echo "⚠️  Morning AI Short MISSING — triggering now"
-            trigger_workflow "mahayukti-ai-shorts.yml" ""
+            trigger_workflow "mahayukti-ai-shorts.yml" "" || true   # circuit breaker may return nonzero; must not abort the rest of guardian (bash -e)
           # After 6:30 PM: need 2
           elif [ "$IST_HOUR" -ge 18 ] && [ "$SHORT_COUNT" -lt 2 ]; then
             echo "⚠️  Evening AI Short MISSING — triggering now"
-            trigger_workflow "mahayukti-ai-shorts.yml" ""
+            trigger_workflow "mahayukti-ai-shorts.yml" "" || true   # circuit breaker may return nonzero; must not abort the rest of guardian (bash -e)
           else
             echo "✅ AI Shorts on track ($SHORT_COUNT done)"
           fi
@@ -191,7 +191,7 @@ jobs:
           echo "News Pulse: last ran ${PULSE_AGE}h ago"
           if [ "$PULSE_AGE" -ge 2 ]; then
             echo "⚠️  News Pulse stale — triggering now"
-            trigger_workflow "x-news-pulse.yml" ""
+            trigger_workflow "x-news-pulse.yml" "" || true   # circuit breaker may return nonzero; must not abort the rest of guardian (bash -e)
           else
             echo "✅ News Pulse ran within last 2 hours"
           fi
@@ -200,7 +200,7 @@ jobs:
           if [ "$IST_HOUR" -ge 14 ]; then
             if [ "$(was_posted_today scripts/topic_counter_geo.txt)" = "false" ]; then
               echo "⚠️  Geo post MISSING — triggering now"
-              trigger_workflow "geo-post.yml" ""
+              trigger_workflow "geo-post.yml" "" || true   # circuit breaker may return nonzero; must not abort the rest of guardian (bash -e)
             else
               echo "✅ Geo post already done today"
             fi
@@ -210,7 +210,7 @@ jobs:
           if [ "$IST_HOUR" -ge 18 ]; then
             if [ "$(was_posted_today scripts/daily_post_stamp_evening.txt)" = "false" ]; then
               echo "⚠️  Evening post MISSING — triggering now"
-              trigger_workflow "daily-post.yml" "-f post_type=evening"
+              trigger_workflow "daily-post.yml" "-f post_type=evening" || true   # circuit breaker may return nonzero; must not abort the rest of guardian (bash -e)
             else
               echo "✅ Evening post already done today"
             fi
@@ -220,7 +220,7 @@ jobs:
           if [ "$IST_HOUR" -ge 8 ]; then
             if [ "$(was_posted_today scripts/morning_statshot_daily.txt)" = "false" ]; then
               echo "⚠️  Morning Stat Shot MISSING — triggering now"
-              trigger_workflow "morning-statshot.yml" ""
+              trigger_workflow "morning-statshot.yml" "" || true   # circuit breaker may return nonzero; must not abort the rest of guardian (bash -e)
             else
               echo "✅ Morning Stat Shot already done today"
             fi
@@ -230,7 +230,7 @@ jobs:
           if [ "$IST_HOUR" -ge 21 ]; then
             if [ "$(was_posted_today scripts/evening_debate_daily.txt)" = "false" ]; then
               echo "⚠️  Evening Debate Pulse MISSING — triggering now"
-              trigger_workflow "evening-debate-pulse.yml" ""
+              trigger_workflow "evening-debate-pulse.yml" "" || true   # circuit breaker may return nonzero; must not abort the rest of guardian (bash -e)
             else
               echo "✅ Evening Debate Pulse already done today"
             fi
@@ -240,7 +240,7 @@ jobs:
           if [ "$IST_HOUR" -ge 19 ]; then
             if [ "$(was_posted_today content-automation/topic_counter.txt)" = "false" ]; then
               echo "⚠️  YouTube upload MISSING — triggering now"
-              trigger_workflow "youtube-upload.yml" ""
+              trigger_workflow "youtube-upload.yml" "" || true   # circuit breaker may return nonzero; must not abort the rest of guardian (bash -e)
             else
               echo "✅ YouTube upload already done today"
             fi
@@ -250,7 +250,7 @@ jobs:
           if { [ "$IST_DOW" -eq 1 ] || [ "$IST_DOW" -eq 3 ] || [ "$IST_DOW" -eq 5 ]; } && [ "$IST_HOUR" -ge 21 ]; then
             if [ "$(was_posted_today MahayuktiAI/tool_counter_long.txt)" = "false" ]; then
               echo "⚠️  AI Long-form MISSING — triggering now"
-              trigger_workflow "mahayukti-ai-long.yml" ""
+              trigger_workflow "mahayukti-ai-long.yml" "" || true   # circuit breaker may return nonzero; must not abort the rest of guardian (bash -e)
             else
               echo "✅ AI Long-form posted today"
             fi
@@ -273,7 +273,7 @@ jobs:
           if [ "$CRIME_TRIGGERED" = "false" ] && [ "$CRIME_DAYS" -ge 3 ] && [ "$IST_HOUR" -ge 20 ]; then
             if [ "$(was_posted_today channels/counters/crime_long.txt)" = "false" ]; then
               echo "⚠️  Crime overdue by ${CRIME_DAYS}d — catch-up trigger"
-              trigger_workflow "crime.yml" ""
+              trigger_workflow "crime.yml" "" || true   # circuit breaker may return nonzero; must not abort the rest of guardian (bash -e)
             fi
           fi
 
@@ -282,10 +282,10 @@ jobs:
           echo "Finance Shorts today: $FIN_SHORT_COUNT/2"
           if [ "$IST_HOUR" -ge 10 ] && [ "$FIN_SHORT_COUNT" -lt 1 ]; then
             echo "⚠️  Morning Finance Short MISSING — triggering now"
-            trigger_workflow "finance-shorts.yml" ""
+            trigger_workflow "finance-shorts.yml" "" || true   # circuit breaker may return nonzero; must not abort the rest of guardian (bash -e)
           elif [ "$IST_HOUR" -ge 16 ] && [ "$FIN_SHORT_COUNT" -lt 2 ]; then
             echo "⚠️  Afternoon Finance Short MISSING — triggering now"
-            trigger_workflow "finance-shorts.yml" ""
+            trigger_workflow "finance-shorts.yml" "" || true   # circuit breaker may return nonzero; must not abort the rest of guardian (bash -e)
           else
             echo "✅ Finance Shorts on track ($FIN_SHORT_COUNT done)"
           fi
@@ -306,7 +306,7 @@ jobs:
           if [ "$FIN_LONG_TRIGGERED" = "false" ] && [ "$FIN_LONG_DAYS" -ge 2 ] && [ "$IST_HOUR" -ge 9 ]; then
             if [ "$(was_posted_today channels/counters/finance_long.txt)" = "false" ]; then
               echo "⚠️  Finance Long-form overdue by ${FIN_LONG_DAYS}d — catch-up trigger"
-              trigger_workflow "finance-long.yml" ""
+              trigger_workflow "finance-long.yml" "" || true   # circuit breaker may return nonzero; must not abort the rest of guardian (bash -e)
             fi
           fi
 
