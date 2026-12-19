@@ -104,11 +104,36 @@ jobs:
             echo $(( (NOW_TS - LAST_TS) / 86400 ))
           }
 
-          # Trigger a workflow; logs an error if the gh command fails so failures are visible
+          # Circuit breaker: max times guardian will dispatch ANY one workflow per day.
+          # Protects against a stuck/failing workflow (e.g. issue #19) getting re-fired
+          # every guardian cycle forever — which floods the inbox with failure emails
+          # and burns CI minutes without ever fixing anything.
+          MAX_DAILY_ATTEMPTS=6
+
+          # How many times $1 has already run today (IST), any trigger source, any outcome.
+          attempts_today() {
+            local WORKFLOW="$1"
+            local MIDNIGHT_IST
+            MIDNIGHT_IST=$(TZ="Asia/Kolkata" date -d "today 00:00" -u +%Y-%m-%dT%H:%M:%SZ 2>/dev/null \
+              || TZ="Asia/Kolkata" date -v0H -v0M -v0S -u +%Y-%m-%dT%H:%M:%SZ 2>/dev/null \
+              || date -u +%Y-%m-%dT00:00:00Z)
+            gh run list --repo "$REPO" --workflow "$WORKFLOW" --created ">=$MIDNIGHT_IST" \
+              --json databaseId --jq 'length' 2>/dev/null || echo 0
+          }
+
+          # Trigger a workflow; logs an error if the gh command fails so failures are visible.
+          # Refuses once a workflow has already run MAX_DAILY_ATTEMPTS times today — see
+          # attempts_today() above.
           trigger_workflow() {
             local WORKFLOW="$1"
             local EXTRA_ARGS="$2"
-            echo "  → Triggering $WORKFLOW $EXTRA_ARGS"
+            local ATTEMPTS
+            ATTEMPTS=$(attempts_today "$WORKFLOW")
+            if [ "$ATTEMPTS" -ge "$MAX_DAILY_ATTEMPTS" ]; then
+              echo "  ⛔ $WORKFLOW already ran $ATTEMPTS times today — circuit breaker tripped, not retriggering. Check its open GitHub issue."
+              return 1
+            fi
+            echo "  → Triggering $WORKFLOW $EXTRA_ARGS (attempt $((ATTEMPTS + 1))/$MAX_DAILY_ATTEMPTS today)"
             local OUT
             OUT=$(eval "gh workflow run $WORKFLOW --repo $REPO --ref main $EXTRA_ARGS" 2>&1)
             local RC=$?

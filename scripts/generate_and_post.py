@@ -430,6 +430,10 @@ Return this exact JSON:
             print(f"   Anthropic API overloaded ({r.status_code}), retrying in {wait}s…")
             _t.sleep(wait)
             continue
+        if r.status_code >= 400:
+            # Surface the real reason instead of a bare "400 Bad Request" —
+            # see issue #19, which had no actionable detail for months.
+            print(f"   Anthropic API error {r.status_code}: {r.text[:1000]}")
         r.raise_for_status()
         break
     raw = r.json()["content"][0]["text"].strip()
